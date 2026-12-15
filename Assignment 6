@@ -1,0 +1,76 @@
+// BT-101 Engineering Chemistry - Programming Assignment 6
+// Wavelength to Frequency Conversion (IR spectroscopy)
+//
+// Input  : wavelength in micrometres (um)
+// Output : 1. Frequency   v  = c / lambda      (Hz)
+//          2. Wavenumber  v~ = 1 / lambda      (cm^-1)
+//   c = speed of light = 3.0 x 10^8 m/s
+//   lambda (m)  = lambda (um) x 10^-6
+//   lambda (cm) = lambda (um) x 10^-4   ->   wavenumber (cm^-1) = 10000 / lambda (um)
+//
+// Compile : g++ -std=c++11 -o assignment6 assignment6_wavelength_frequency.cpp
+// Run     : ./assignment6
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+using namespace std;
+
+const double C = 3.0e8;   // speed of light in m/s
+
+double readPositive(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x > 0) return x;
+        cout << "  Invalid input. Please enter a number greater than 0.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+void convert() {
+    double lambdaUm = readPositive("\nEnter wavelength in micrometres (um): ");
+
+    double lambdaM = lambdaUm * 1.0e-6;            // metres
+    double freq = C / lambdaM;                      // Hz
+    double wavenumber = 1.0 / (lambdaUm * 1.0e-4);  // cm^-1
+
+    cout << "\n------------------- RESULT -------------------\n";
+    cout << "Wavelength  : " << lambdaUm << " um  (" << scientific << setprecision(4)
+         << lambdaM << " m)\n";
+    cout << "1. Frequency   (v = c / lambda)  : " << freq << " Hz  ("
+         << fixed << setprecision(2) << freq / 1.0e12 << " THz)\n";
+    cout << "2. Wavenumber  (v~ = 1 / lambda) : " << fixed << setprecision(2)
+         << wavenumber << " cm^-1\n";
+    cout << "----------------------------------------------\n";
+
+    // Helpful note: where this falls on the spectrum
+    if (lambdaUm < 0.38)       cout << "Region: ultraviolet / shorter\n";
+    else if (lambdaUm < 0.78)  cout << "Region: visible light\n";
+    else if (lambdaUm < 2.5)   cout << "Region: near infrared\n";
+    else if (lambdaUm <= 25.0) cout << "Region: mid infrared (the range used in IR spectroscopy, 400-4000 cm^-1)\n";
+    else                       cout << "Region: far infrared or longer\n";
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=============================================\n";
+        cout << "   WAVELENGTH TO FREQUENCY CONVERSION\n";
+        cout << "=============================================\n";
+        cout << "1. Convert a wavelength (um) to frequency and wavenumber\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        if (choice == 1) convert();
+        else if (choice == 0) cout << "Goodbye!\n";
+        else cout << "Invalid choice. Try again.\n";
+    } while (choice != 0);
+    return 0;
+}
