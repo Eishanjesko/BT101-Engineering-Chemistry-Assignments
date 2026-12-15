@@ -1,0 +1,113 @@
+// BT-101 Engineering Chemistry - Programming Assignment 1
+// Water Analysis and Hardness Calculation (Unit I - Water Chemistry)
+//
+// Part A : Total hardness (mg/L or ppm as CaCO3) from EDTA titration data
+//          Hardness = (V x M x 100000) / S
+//            V = volume of EDTA consumed (mL)
+//            M = molarity of EDTA (mol/L)
+//            S = volume of water sample (mL)
+// Part B : Percentage contribution of temporary and permanent hardness
+//
+// Compile : g++ -std=c++11 -o assignment1 assignment1_water_hardness.cpp
+// Run     : ./assignment1
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+using namespace std;
+
+// Read a strictly positive number, re-asking until the input is valid.
+double readPositive(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x > 0) return x;
+        cout << "  Invalid input. Please enter a number greater than 0.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+// Read a number that is zero or positive.
+double readNonNegative(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x >= 0) return x;
+        cout << "  Invalid input. Please enter a number that is 0 or more.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+// Hardness classification (commonly used scale, ppm as CaCO3)
+string hardnessCategory(double h) {
+    if (h <= 60)  return "Soft water (0 - 60 ppm)";
+    if (h <= 120) return "Moderately hard water (61 - 120 ppm)";
+    if (h <= 180) return "Hard water (121 - 180 ppm)";
+    return "Very hard water (above 180 ppm)";
+}
+
+double totalHardness(double V, double M, double S) {
+    return (V * M * 100000.0) / S;
+}
+
+void partA() {
+    cout << "\n--- Total Hardness from EDTA Titration ---\n";
+    double S = readPositive("Enter volume of water sample, S (mL)      : ");
+    double V = readPositive("Enter volume of EDTA consumed, V (mL)     : ");
+    double M = readPositive("Enter molarity of EDTA, M (mol/L)         : ");
+
+    double H = totalHardness(V, M, S);
+
+    cout << fixed << setprecision(2);
+    cout << "\nTotal hardness = (V x M x 100000) / S\n";
+    cout << "               = (" << V << " x " << setprecision(4) << M << setprecision(2)
+         << " x 100000) / " << S << "\n";
+    cout << "               = " << H << " mg/L (ppm) as CaCO3\n";
+    cout << "Category       : " << hardnessCategory(H) << "\n";
+}
+
+void partB() {
+    cout << "\n--- Temporary and Permanent Hardness Contribution ---\n";
+    double temp = readNonNegative("Enter temporary hardness (ppm as CaCO3) : ");
+    double perm = readNonNegative("Enter permanent hardness (ppm as CaCO3) : ");
+    double total = temp + perm;
+
+    if (total == 0) {
+        cout << "Both values are zero: the water has no hardness, so percentages are not defined.\n";
+        return;
+    }
+
+    cout << fixed << setprecision(2);
+    cout << "\nTotal hardness       : " << total << " ppm\n";
+    cout << "Temporary hardness   : " << temp << " ppm = " << (temp / total * 100.0) << " %\n";
+    cout << "Permanent hardness   : " << perm << " ppm = " << (perm / total * 100.0) << " %\n";
+    cout << "Category             : " << hardnessCategory(total) << "\n";
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=========================================\n";
+        cout << "   WATER QUALITY ANALYSIS PROGRAM\n";
+        cout << "=========================================\n";
+        cout << "1. Calculate total hardness (EDTA titration)\n";
+        cout << "2. Percentage of temporary and permanent hardness\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        switch (choice) {
+            case 1: partA(); break;
+            case 2: partB(); break;
+            case 0: cout << "Goodbye!\n"; break;
+            default: cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+    return 0;
+}
