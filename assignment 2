@@ -1,0 +1,192 @@
+// BT-101 Engineering Chemistry - Programming Assignment 2
+// Boiler Water Treatment and Softening (Unit II)
+//
+// Part A : Lime-Soda process - theoretical lime and soda requirement
+// Part B : Menu-driven explanation / comparison of
+//          Lime-Soda, Zeolite and Ion Exchange softening methods
+//
+// Formulae (all hardness expressed as CaCO3 equivalent, mg/L):
+//   CaCO3 equivalent = (salt amount x 100) / molar mass of salt
+//   Lime (mg/L)  = 74/100  x [ Ca(HCO3)2 + 2 x Mg(HCO3)2 + MgSO4 + MgCl2 ]
+//   Soda (mg/L)  = 106/100 x [ CaSO4 + CaCl2 + MgSO4 + MgCl2 ]
+//   (74 = molar mass of Ca(OH)2, 106 = molar mass of Na2CO3, 100 = CaCO3)
+// Reagents are assumed to be 100 % pure.
+//
+// Compile : g++ -std=c++11 -o assignment2 assignment2_lime_soda_softening.cpp
+// Run     : ./assignment2
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+using namespace std;
+
+double readPositive(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x > 0) return x;
+        cout << "  Invalid input. Please enter a number greater than 0.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+double readNonNegative(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x >= 0) return x;
+        cout << "  Invalid input. Please enter 0 or a positive number.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+void limeSodaCalculation() {
+    // molar masses (g/mol)
+    const double MM_CaHCO3 = 162.0, MM_MgHCO3 = 146.0, MM_CaSO4 = 136.0,
+                 MM_MgSO4 = 120.0, MM_CaCl2 = 111.0, MM_MgCl2 = 95.0;
+
+    cout << "\n--- Lime-Soda Process: Chemical Requirement ---\n";
+    double volume = readPositive("Volume of water to be treated (litres)        : ");
+    cout << "\nEnter the amount of each salt present in mg/L (enter 0 if absent):\n";
+    double caHCO3 = readNonNegative("  Calcium bicarbonate  Ca(HCO3)2 : ");
+    double mgHCO3 = readNonNegative("  Magnesium bicarbonate Mg(HCO3)2: ");
+    double caSO4  = readNonNegative("  Calcium sulphate     CaSO4     : ");
+    double mgSO4  = readNonNegative("  Magnesium sulphate   MgSO4     : ");
+    double caCl2  = readNonNegative("  Calcium chloride     CaCl2     : ");
+    double mgCl2  = readNonNegative("  Magnesium chloride   MgCl2     : ");
+
+    // Convert to CaCO3 equivalents (mg/L)
+    double eqCaHCO3 = caHCO3 * 100.0 / MM_CaHCO3;
+    double eqMgHCO3 = mgHCO3 * 100.0 / MM_MgHCO3;
+    double eqCaSO4  = caSO4  * 100.0 / MM_CaSO4;
+    double eqMgSO4  = mgSO4  * 100.0 / MM_MgSO4;
+    double eqCaCl2  = caCl2  * 100.0 / MM_CaCl2;
+    double eqMgCl2  = mgCl2  * 100.0 / MM_MgCl2;
+
+    double temporary = eqCaHCO3 + eqMgHCO3;
+    double permanent = eqCaSO4 + eqMgSO4 + eqCaCl2 + eqMgCl2;
+
+    // Theoretical requirement per litre (mg/L)
+    double limeMgPerL = 74.0 / 100.0 * (eqCaHCO3 + 2.0 * eqMgHCO3 + eqMgSO4 + eqMgCl2);
+    double sodaMgPerL = 106.0 / 100.0 * (eqCaSO4 + eqCaCl2 + eqMgSO4 + eqMgCl2);
+
+    // Total for the given volume (mg/L x L = mg ; /1e6 = kg)
+    double limeKg = limeMgPerL * volume / 1.0e6;
+    double sodaKg = sodaMgPerL * volume / 1.0e6;
+
+    cout << fixed << setprecision(2);
+    cout << "\n------------------- RESULT -------------------\n";
+    cout << "Temporary hardness : " << temporary << " mg/L as CaCO3\n";
+    cout << "Permanent hardness : " << permanent << " mg/L as CaCO3\n";
+    cout << "Total hardness     : " << temporary + permanent << " mg/L as CaCO3\n\n";
+    cout << "Theoretical lime  Ca(OH)2 : " << limeMgPerL << " mg/L  ->  "
+         << setprecision(4) << limeKg << " kg for " << setprecision(2) << volume << " L\n";
+    cout << "Theoretical soda  Na2CO3  : " << sodaMgPerL << " mg/L  ->  "
+         << setprecision(4) << sodaKg << " kg for " << setprecision(2) << volume << " L\n";
+    cout << "----------------------------------------------\n";
+    cout << "TOTAL chemical requirement: " << setprecision(4) << (limeKg + sodaKg)
+         << " kg  (" << setprecision(2) << (limeMgPerL + sodaMgPerL) << " mg/L)\n";
+    cout << "----------------------------------------------\n";
+    cout << "Note: values are theoretical and assume 100% pure lime and soda.\n";
+}
+
+void showLimeSoda() {
+    cout << "\n=== LIME-SODA PROCESS ===\n";
+    cout << "Working principle:\n"
+            "  Hardness-causing Ca2+ and Mg2+ ions are converted into insoluble CaCO3 and\n"
+            "  Mg(OH)2 by adding calculated amounts of lime Ca(OH)2 (removes temporary\n"
+            "  hardness and Mg salts) and soda ash Na2CO3 (removes permanent Ca hardness).\n"
+            "  The precipitates settle and are removed by sedimentation and filtration.\n"
+            "  Cold process works at room temperature; hot process at 80-150 C.\n"
+            "Major advantages:\n"
+            "  - Economical; chemicals are cheap and easily available.\n"
+            "  - Process is simple and suited to large-scale treatment.\n"
+            "  - Also reduces dissolved minerals and alkalinity; improves corrosion resistance\n"
+            "    of the treated water and removes some iron and manganese.\n"
+            "  - Treated water of about 15-30 ppm hardness is obtained (lower in hot process).\n";
+}
+
+void showZeolite() {
+    cout << "\n=== ZEOLITE (PERMUTIT) PROCESS ===\n";
+    cout << "Working principle:\n"
+            "  Hard water passes through a bed of sodium zeolite (hydrated sodium\n"
+            "  aluminosilicate, Na2Ze). Ca2+ and Mg2+ ions exchange with Na+:\n"
+            "      Na2Ze + Ca2+  ->  CaZe + 2Na+\n"
+            "  When exhausted, the bed is regenerated with 10% brine (NaCl) solution.\n"
+            "Major advantages:\n"
+            "  - Produces water of very low hardness (about 0-2 ppm).\n"
+            "  - Equipment is compact, easy to operate and needs no sludge handling.\n"
+            "  - Quick, continuous process; regeneration is simple and cheap.\n"
+            "  - Works with varying hardness of the incoming water.\n"
+            "Limitation: does not remove turbidity, acidity or total dissolved solids.\n";
+}
+
+void showIonExchange() {
+    cout << "\n=== ION EXCHANGE (DEMINERALISATION) PROCESS ===\n";
+    cout << "Working principle:\n"
+            "  Water passes first through a cation exchange resin (R-H+), which swaps all\n"
+            "  cations (Ca2+, Mg2+, Na+) for H+, and then through an anion exchange resin\n"
+            "  (R'-OH-), which swaps all anions (Cl-, SO4 2-, HCO3-) for OH-. The H+ and OH-\n"
+            "  combine to give pure water. Resins are regenerated with dilute acid (HCl or\n"
+            "  H2SO4) and dilute NaOH respectively.\n"
+            "Major advantages:\n"
+            "  - Gives demineralised water of very high purity (hardness near 0 ppm).\n"
+            "  - Removes all ions, so it is suitable for high-pressure boilers.\n"
+            "  - Suitable for treating highly acidic or alkaline water.\n"
+            "Limitation: costly equipment and chemicals; turbid water must be pre-filtered.\n";
+}
+
+void showComparison() {
+    cout << "\n=== COMPARISON OF SOFTENING METHODS ===\n";
+    cout << left << setw(22) << "Feature" << setw(26) << "Lime-Soda"
+         << setw(24) << "Zeolite" << "Ion Exchange\n";
+    cout << string(95, '-') << "\n";
+    cout << left << setw(22) << "Principle" << setw(26) << "Precipitation"
+         << setw(24) << "Na+ exchange" << "H+ / OH- exchange\n";
+    cout << setw(22) << "Residual hardness" << setw(26) << "15-30 ppm"
+         << setw(24) << "0-2 ppm" << "~0 ppm\n";
+    cout << setw(22) << "Sludge formed" << setw(26) << "Yes (large)"
+         << setw(24) << "No" << "No\n";
+    cout << setw(22) << "Cost" << setw(26) << "Low"
+         << setw(24) << "Moderate" << "High\n";
+    cout << setw(22) << "Regenerant" << setw(26) << "Not required"
+         << setw(24) << "NaCl brine" << "Acid and alkali\n";
+    cout << setw(22) << "Removes all ions" << setw(26) << "No"
+         << setw(24) << "No (only Ca, Mg)" << "Yes\n";
+    cout << setw(22) << "Best suited for" << setw(26) << "Large plants"
+         << setw(24) << "Low/medium pressure" << "High-pressure boilers\n";
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=============================================\n";
+        cout << "   BOILER WATER TREATMENT AND SOFTENING\n";
+        cout << "=============================================\n";
+        cout << "1. Lime-Soda requirement calculator\n";
+        cout << "2. Explain Lime-Soda process\n";
+        cout << "3. Explain Zeolite process\n";
+        cout << "4. Explain Ion Exchange process\n";
+        cout << "5. Compare all three methods\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        switch (choice) {
+            case 1: limeSodaCalculation(); break;
+            case 2: showLimeSoda(); break;
+            case 3: showZeolite(); break;
+            case 4: showIonExchange(); break;
+            case 5: showComparison(); break;
+            case 0: cout << "Goodbye!\n"; break;
+            default: cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+    return 0;
+}
