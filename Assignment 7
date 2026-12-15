@@ -1,0 +1,72 @@
+// BT-101 Engineering Chemistry - Programming Assignment 7
+// Beer-Lambert Law Calculator (UV Spectroscopy)
+//
+// Beer-Lambert law :  A = e x c x l
+//   A = absorbance (no unit)
+//   e = molar absorptivity (epsilon), L mol^-1 cm^-1
+//   c = concentration, mol/L
+//   l = path length, cm
+// Task : take A, e and l as input and calculate  c = A / (e x l)
+//
+// Compile : g++ -std=c++11 -o assignment7 assignment7_beer_lambert.cpp
+// Run     : ./assignment7
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+using namespace std;
+
+double readNumber(const string &prompt, bool allowZero) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && (x > 0 || (allowZero && x == 0))) return x;
+        cout << "  Invalid input. Please enter a number "
+             << (allowZero ? "0 or more.\n" : "greater than 0.\n");
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+void calculate() {
+    cout << "\n--- Concentration from Beer-Lambert Law ---\n";
+    double A   = readNumber("Enter absorbance, A (no unit)                  : ", true);
+    double eps = readNumber("Enter molar absorptivity, e (L mol^-1 cm^-1)   : ", false);
+    double l   = readNumber("Enter path length, l (cm, usually 1)           : ", false);
+
+    double c = A / (eps * l);   // mol/L
+
+    cout << "\nc = A / (e x l)\n";
+    cout << "  = " << A << " / (" << eps << " x " << l << ")\n";
+    cout << scientific << setprecision(4);
+    cout << "  = " << c << " mol/L\n";
+    cout << fixed << setprecision(6);
+    cout << "  = " << c * 1000.0 << " mmol/L (mM)\n";
+    cout << "  = " << c * 1.0e6 << " umol/L (uM)\n";
+
+    if (A > 2.0)
+        cout << "\nNote: absorbance above about 2 is outside the reliable range of the law;\n"
+                "dilute the sample and measure again.\n";
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=============================================\n";
+        cout << "   BEER-LAMBERT LAW CALCULATOR (A = e c l)\n";
+        cout << "=============================================\n";
+        cout << "1. Calculate concentration\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        if (choice == 1) calculate();
+        else if (choice == 0) cout << "Goodbye!\n";
+        else cout << "Invalid choice. Try again.\n";
+    } while (choice != 0);
+    return 0;
+}
