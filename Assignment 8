@@ -1,0 +1,142 @@
+// BT-101 Engineering Chemistry - Programming Assignment 8
+// IR Functional Group Identification
+//
+// Menu-driven program: the user enters an IR absorption frequency (wavenumber, cm^-1)
+// and the program displays the probable functional group(s).
+// Extension : an array of structures holds many wavenumber ranges, so one peak can match
+//             several groups (ranges overlap in real spectra).
+// Sample data from the question: 1700 -> C=O, 3200-3600 -> O-H, 2850-3000 -> C-H
+//
+// Compile : g++ -std=c++11 -o assignment8 assignment8_ir_functional_groups.cpp
+// Run     : ./assignment8
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+using namespace std;
+
+struct IRRange {
+    double low, high;       // cm^-1
+    const char *group;      // functional group / bond
+    const char *details;    // compound type and appearance of the band
+};
+
+static const IRRange RANGES[] = {
+    // sample data given in the assignment
+    {3200, 3600, "O-H",                     "alcohols and phenols (strong, broad)"},
+    {2850, 3000, "C-H",                     "alkanes, sp3 C-H stretch (strong)"},
+    {1670, 1780, "C=O",                     "aldehydes, ketones, acids, esters (strong, sharp)"},
+    // extension: more ranges
+    {2500, 3300, "O-H",                     "carboxylic acids (very broad)"},
+    {3300, 3500, "N-H",                     "amines and amides (medium; primary amines show two bands)"},
+    {3260, 3330, "=C-H (alkyne)",           "terminal alkynes, sp C-H stretch (strong, sharp)"},
+    {3000, 3100, "=C-H",                    "alkenes and aromatic rings, sp2 C-H stretch (medium)"},
+    {2700, 2850, "C-H (aldehyde)",          "aldehydes, often two bands near 2720 and 2820 (weak)"},
+    {2100, 2260, "C#C",                     "alkynes (weak to medium)"},
+    {2200, 2260, "C#N",                     "nitriles (medium)"},
+    {1630, 1690, "C=O (amide)",             "amides (strong)"},
+    {1620, 1680, "C=C",                     "alkenes (variable)"},
+    {1550, 1640, "N-H bend",                "amines and amides (medium)"},
+    {1450, 1600, "C=C (aromatic)",          "aromatic rings (medium, several bands)"},
+    {1350, 1550, "N-O",                     "nitro compounds (strong, two bands)"},
+    {1000, 1300, "C-O",                     "alcohols, ethers, esters, acids (strong)"},
+    {1000, 1350, "C-N",                     "amines (medium)"},
+    {600,  800,  "C-Cl",                    "alkyl chlorides (strong)"},
+    {500,  600,  "C-Br",                    "alkyl bromides (strong)"},
+};
+static const int N_RANGES = sizeof(RANGES) / sizeof(RANGES[0]);
+
+double readWavenumber(const string &prompt) {
+    double x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x > 0) return x;
+        cout << "  Invalid input. Please enter a positive number.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
+
+// Prints all groups matching the peak; returns how many were found.
+int identify(double peak) {
+    int found = 0;
+    cout << fixed << setprecision(0);
+    for (int i = 0; i < N_RANGES; i++) {
+        if (peak >= RANGES[i].low && peak <= RANGES[i].high) {
+            found++;
+            cout << "  -> " << setw(15) << left << RANGES[i].group << right
+                 << " (" << RANGES[i].low << "-" << RANGES[i].high << " cm^-1) : "
+                 << RANGES[i].details << "\n";
+        }
+    }
+    return found;
+}
+
+void identifyOne() {
+    double peak = readWavenumber("\nEnter IR peak value (cm^-1): ");
+    cout << "\nPeak at " << fixed << setprecision(0) << peak << " cm^-1:\n";
+    if (peak < 400 || peak > 4000)
+        cout << "  (Note: the usual IR range is 400 - 4000 cm^-1.)\n";
+    if (identify(peak) == 0)
+        cout << "  No functional group in the database matches this peak.\n";
+    if (peak < 1500 && peak >= 400)
+        cout << "  (Below 1500 cm^-1 is the fingerprint region; assignments are less definite.)\n";
+}
+
+void identifyMany() {
+    cout << "\nEnter IR peaks one by one (cm^-1). Enter 0 to finish.\n";
+    int count = 0;
+    while (true) {
+        double peak;
+        cout << "Peak " << count + 1 << ": ";
+        if (!(cin >> peak) || peak < 0) {
+            cout << "  Invalid input. Please enter a number.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            continue;
+        }
+        if (peak == 0) break;
+        count++;
+        cout << "  " << fixed << setprecision(0) << peak << " cm^-1:\n";
+        if (identify(peak) == 0) cout << "  No match in the database.\n";
+    }
+    cout << count << " peak(s) analysed.\n";
+}
+
+void showTable() {
+    cout << "\n" << left << setw(14) << "Range (cm^-1)" << setw(17) << "Group" << "Compound type / band\n";
+    cout << string(80, '-') << "\n";
+    cout << fixed << setprecision(0);
+    for (int i = 0; i < N_RANGES; i++) {
+        string range = to_string((int)RANGES[i].low) + "-" + to_string((int)RANGES[i].high);
+        cout << left << setw(14) << range << setw(17) << RANGES[i].group << RANGES[i].details << "\n";
+    }
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=============================================\n";
+        cout << "   IR FUNCTIONAL GROUP IDENTIFICATION\n";
+        cout << "=============================================\n";
+        cout << "1. Identify the functional group for one IR peak\n";
+        cout << "2. Identify groups for several IR peaks\n";
+        cout << "3. Show the IR absorption table\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        switch (choice) {
+            case 1: identifyOne(); break;
+            case 2: identifyMany(); break;
+            case 3: showTable(); break;
+            case 0: cout << "Goodbye!\n"; break;
+            default: cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+    return 0;
+}
