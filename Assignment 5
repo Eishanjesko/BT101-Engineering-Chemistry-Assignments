@@ -1,0 +1,251 @@
+// BT-101 Engineering Chemistry - Programming Assignment 5
+// Periodic Properties and Electronic Configuration (Unit VII)
+//
+// For an atomic number (1-118) the program shows
+//   - electronic configuration by the Aufbau principle (Madelung n+l order),
+//     including the well-known exceptions (Cr, Cu, Mo, Pd, Ag, Pt, Au, La, Ce, Gd, Ac, Th, ...)
+//   - period and block
+//   - number of valence electrons
+//   - classification: representative / transition / inner-transition (noble gases noted)
+// Additional task: database of the first 20 elements.
+//
+// Conventions used (as in NCERT): f-block = Ce-Lu and Th-Lr; La and Ac are placed in group 3
+// (d-block). Configurations of elements above Z = 103 are predicted values.
+//
+// Compile : g++ -std=c++11 -o assignment5 assignment5_electronic_configuration.cpp
+// Run     : ./assignment5
+
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+static const char *SYMBOL[119] = {"",
+ "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca",
+ "Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr",
+ "Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd",
+ "Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg",
+ "Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm",
+ "Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"};
+
+static const char *NAME[119] = {"",
+ "Hydrogen","Helium","Lithium","Beryllium","Boron","Carbon","Nitrogen","Oxygen","Fluorine","Neon",
+ "Sodium","Magnesium","Aluminium","Silicon","Phosphorus","Sulphur","Chlorine","Argon","Potassium","Calcium",
+ "Scandium","Titanium","Vanadium","Chromium","Manganese","Iron","Cobalt","Nickel","Copper","Zinc",
+ "Gallium","Germanium","Arsenic","Selenium","Bromine","Krypton","Rubidium","Strontium","Yttrium","Zirconium",
+ "Niobium","Molybdenum","Technetium","Ruthenium","Rhodium","Palladium","Silver","Cadmium","Indium","Tin",
+ "Antimony","Tellurium","Iodine","Xenon","Caesium","Barium","Lanthanum","Cerium","Praseodymium","Neodymium",
+ "Promethium","Samarium","Europium","Gadolinium","Terbium","Dysprosium","Holmium","Erbium","Thulium","Ytterbium",
+ "Lutetium","Hafnium","Tantalum","Tungsten","Rhenium","Osmium","Iridium","Platinum","Gold","Mercury",
+ "Thallium","Lead","Bismuth","Polonium","Astatine","Radon","Francium","Radium","Actinium","Thorium",
+ "Protactinium","Uranium","Neptunium","Plutonium","Americium","Curium","Berkelium","Californium","Einsteinium","Fermium",
+ "Mendelevium","Nobelium","Lawrencium","Rutherfordium","Dubnium","Seaborgium","Bohrium","Hassium","Meitnerium","Darmstadtium",
+ "Roentgenium","Copernicium","Nihonium","Flerovium","Moscovium","Livermorium","Tennessine","Oganesson"};
+
+// Subshells in Aufbau (Madelung) filling order
+const int NSUB = 19;
+const int SUB_N[NSUB] = {1,2,2,3,3,4,3,4,5,4,5,6,4,5,6,7,5,6,7};
+const int SUB_L[NSUB] = {0,0,1,0,1,0,2,1,0,2,1,0,3,2,1,0,3,2,1};
+const char SUB_C[4] = {'s','p','d','f'};
+inline int capacity(int l) { return 2 * (2 * l + 1); }
+
+// index in the Aufbau order after which each noble-gas core ends
+// He=1s(0), Ne=2p(2), Ar=3p(4), Kr=4p(7), Xe=5p(10), Rn=6p(14)
+const int CORE_Z[6]   = {2, 10, 18, 36, 54, 86};
+const int CORE_END[6] = {0, 2, 4, 7, 10, 14};
+const char *CORE_SYM[6] = {"He", "Ne", "Ar", "Kr", "Xe", "Rn"};
+
+// helper to get the Aufbau index of a subshell
+int idx(int n, int l) {
+    for (int i = 0; i < NSUB; i++) if (SUB_N[i] == n && SUB_L[i] == l) return i;
+    return -1;
+}
+
+// Fill electrons by the Aufbau principle, then apply experimentally known exceptions.
+void buildConfiguration(int Z, int occ[NSUB]) {
+    for (int i = 0; i < NSUB; i++) occ[i] = 0;
+    int left = Z;
+    for (int i = 0; i < NSUB && left > 0; i++) {
+        int put = min(left, capacity(SUB_L[i]));
+        occ[i] = put;
+        left -= put;
+    }
+    switch (Z) {  // exceptions: half-filled / fully-filled stability and near-degenerate d, f orbitals
+        case 24: occ[idx(4,0)] = 1; occ[idx(3,2)] = 5; break;                         // Cr
+        case 29: occ[idx(4,0)] = 1; occ[idx(3,2)] = 10; break;                        // Cu
+        case 41: occ[idx(5,0)] = 1; occ[idx(4,2)] = 4; break;                         // Nb
+        case 42: occ[idx(5,0)] = 1; occ[idx(4,2)] = 5; break;                         // Mo
+        case 44: occ[idx(5,0)] = 1; occ[idx(4,2)] = 7; break;                         // Ru
+        case 45: occ[idx(5,0)] = 1; occ[idx(4,2)] = 8; break;                         // Rh
+        case 46: occ[idx(5,0)] = 0; occ[idx(4,2)] = 10; break;                        // Pd
+        case 47: occ[idx(5,0)] = 1; occ[idx(4,2)] = 10; break;                        // Ag
+        case 57: occ[idx(4,3)] = 0; occ[idx(5,2)] = 1; break;                         // La
+        case 58: occ[idx(4,3)] = 1; occ[idx(5,2)] = 1; break;                         // Ce
+        case 64: occ[idx(4,3)] = 7; occ[idx(5,2)] = 1; break;                         // Gd
+        case 78: occ[idx(6,0)] = 1; occ[idx(5,2)] = 9; break;                         // Pt
+        case 79: occ[idx(6,0)] = 1; occ[idx(5,2)] = 10; break;                        // Au
+        case 89: occ[idx(5,3)] = 0; occ[idx(6,2)] = 1; break;                         // Ac
+        case 90: occ[idx(5,3)] = 0; occ[idx(6,2)] = 2; break;                         // Th
+        case 91: occ[idx(5,3)] = 2; occ[idx(6,2)] = 1; break;                         // Pa
+        case 92: occ[idx(5,3)] = 3; occ[idx(6,2)] = 1; break;                         // U
+        case 93: occ[idx(5,3)] = 4; occ[idx(6,2)] = 1; break;                         // Np
+        case 96: occ[idx(5,3)] = 7; occ[idx(6,2)] = 1; break;                         // Cm
+        case 103: occ[idx(6,2)] = 0; occ[idx(7,1)] = 1; break;                        // Lr
+        default: break;
+    }
+}
+
+bool isException(int Z) {
+    int e[] = {24,29,41,42,44,45,46,47,57,58,64,78,79,89,90,91,92,93,96,103};
+    for (size_t i = 0; i < sizeof(e)/sizeof(e[0]); i++) if (e[i] == Z) return true;
+    return false;
+}
+
+int periodOf(int Z) {
+    const int last[7] = {2, 10, 18, 36, 54, 86, 118};
+    for (int p = 0; p < 7; p++) if (Z <= last[p]) return p + 1;
+    return 0;
+}
+
+char blockOf(int Z) {
+    if (Z == 1 || Z == 2 || Z == 3 || Z == 4 || Z == 11 || Z == 12 || Z == 19 || Z == 20 ||
+        Z == 37 || Z == 38 || Z == 55 || Z == 56 || Z == 87 || Z == 88) return 's';
+    if ((Z >= 58 && Z <= 71) || (Z >= 90 && Z <= 103)) return 'f';
+    if ((Z >= 21 && Z <= 30) || (Z >= 39 && Z <= 48) || Z == 57 || (Z >= 72 && Z <= 80) ||
+        Z == 89 || (Z >= 104 && Z <= 112)) return 'd';
+    return 'p';
+}
+
+bool isNobleGas(int Z) { return Z == 2 || Z == 10 || Z == 18 || Z == 36 || Z == 54 || Z == 86 || Z == 118; }
+bool isGroup12(int Z)  { return Z == 30 || Z == 48 || Z == 80 || Z == 112; }
+
+// Number of valence electrons
+int valenceElectrons(int Z, const int occ[NSUB]) {
+    int period = periodOf(Z);
+    char b = blockOf(Z);
+    int sum = 0;
+    if (b == 's' || b == 'p') {                       // all electrons in the outermost shell (n = period)
+        for (int i = 0; i < NSUB; i++) if (SUB_N[i] == period) sum += occ[i];
+        return sum;
+    }
+    if (b == 'd') {
+        if (isGroup12(Z)) return 2;                    // d10 is complete; ns2 electrons are used for bonding
+        for (int i = 0; i < NSUB; i++)                 // ns + (n-1)d electrons
+            if ((SUB_N[i] == period && SUB_L[i] == 0) || (SUB_N[i] == period - 1 && SUB_L[i] == 2))
+                sum += occ[i];
+        return sum;
+    }
+    // f-block: electrons outside the noble-gas core, ignoring a completely filled f subshell
+    int core = 0;
+    for (int c = 0; c < 6; c++) if (CORE_Z[c] < Z) core = c;
+    for (int i = CORE_END[core] + 1; i < NSUB; i++) sum += occ[i];
+    int fIdx = (period == 6) ? idx(4, 3) : idx(5, 3);
+    if (occ[fIdx] == 14) sum -= 14;
+    return sum;
+}
+
+string classification(int Z) {
+    char b = blockOf(Z);
+    if (isNobleGas(Z)) return "Noble gas (zero group, p-block; Helium is s-block)";
+    if (b == 's' || b == 'p') return "Representative (main-group) element";
+    if (b == 'd') {
+        if (isGroup12(Z)) return "d-block element (group 12; not a true transition element as d10 is complete)";
+        return "Transition element";
+    }
+    return "Inner-transition element";
+}
+
+// Full configuration in Aufbau (filling) order, e.g. 1s2 2s2 2p6 ...
+string fullConfig(const int occ[NSUB]) {
+    string s;
+    for (int i = 0; i < NSUB; i++)
+        if (occ[i] > 0) {
+            if (!s.empty()) s += " ";
+            s += to_string(SUB_N[i]) + SUB_C[SUB_L[i]] + to_string(occ[i]);
+        }
+    return s;
+}
+
+// Condensed (noble gas) configuration, written in order of increasing n
+string condensedConfig(int Z, const int occ[NSUB]) {
+    int core = -1;
+    for (int c = 0; c < 6; c++) if (CORE_Z[c] < Z) core = c;
+    if (core < 0) return fullConfig(occ);
+    // collect subshells beyond the core, sort by n then l
+    int order[NSUB], cnt = 0;
+    for (int i = CORE_END[core] + 1; i < NSUB; i++) if (occ[i] > 0) order[cnt++] = i;
+    for (int a = 0; a < cnt; a++)
+        for (int b = a + 1; b < cnt; b++) {
+            int x = order[a], y = order[b];
+            if (SUB_N[x] > SUB_N[y] || (SUB_N[x] == SUB_N[y] && SUB_L[x] > SUB_L[y])) swap(order[a], order[b]);
+        }
+    string s = string("[") + CORE_SYM[core] + "]";
+    for (int k = 0; k < cnt; k++)
+        s += " " + to_string(SUB_N[order[k]]) + SUB_C[SUB_L[order[k]]] + to_string(occ[order[k]]);
+    return s;
+}
+
+void showElement(int Z) {
+    int occ[NSUB];
+    buildConfiguration(Z, occ);
+    cout << "\n------------------------------------------------------------\n";
+    cout << "Element              : " << NAME[Z] << " (" << SYMBOL[Z] << "), Z = " << Z << "\n";
+    cout << "Configuration        : " << fullConfig(occ) << "\n";
+    cout << "Condensed form       : " << condensedConfig(Z, occ) << "\n";
+    cout << "Period               : " << periodOf(Z) << "\n";
+    cout << "Block                : " << blockOf(Z) << "-block\n";
+    cout << "Valence electrons    : " << valenceElectrons(Z, occ) << "\n";
+    cout << "Classification       : " << classification(Z) << "\n";
+    if (isException(Z))
+        cout << "Note                 : exception to the simple Aufbau filling order "
+                "(extra stability of half/fully filled or near-degenerate subshells).\n";
+    if (Z > 103)
+        cout << "Note                 : configuration of this superheavy element is predicted.\n";
+    cout << "------------------------------------------------------------\n";
+}
+
+void showFirst20() {
+    cout << "\nDATABASE OF THE FIRST 20 ELEMENTS\n";
+    cout << left << setw(6) << "Z" << setw(8) << "Symbol" << setw(14) << "Name"
+         << setw(26) << "Electronic configuration" << "Valence e-\n";
+    cout << string(66, '-') << "\n";
+    for (int Z = 1; Z <= 20; Z++) {
+        int occ[NSUB];
+        buildConfiguration(Z, occ);
+        cout << left << setw(6) << Z << setw(8) << SYMBOL[Z] << setw(14) << NAME[Z]
+             << setw(26) << fullConfig(occ) << valenceElectrons(Z, occ) << "\n";
+    }
+}
+
+int main() {
+    int choice;
+    do {
+        cout << "\n=================================================\n";
+        cout << "  ELECTRONIC CONFIGURATION AND PERIODIC PROPERTIES\n";
+        cout << "=================================================\n";
+        cout << "1. Enter an atomic number\n";
+        cout << "2. Show database of the first 20 elements\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            choice = -1;
+        }
+        if (choice == 1) {
+            int Z;
+            cout << "Enter atomic number (1 - 118): ";
+            if (cin >> Z && Z >= 1 && Z <= 118) showElement(Z);
+            else {
+                cout << "Invalid atomic number. It must be an integer from 1 to 118.\n";
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            }
+        } else if (choice == 2) showFirst20();
+        else if (choice == 0) cout << "Goodbye!\n";
+        else cout << "Invalid choice. Try again.\n";
+    } while (choice != 0);
+    return 0;
+}
